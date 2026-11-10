@@ -3,11 +3,12 @@ from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 
-from .forms import RegistroForm
+from .forms import IngresoRutForm, RegistroForm
 
 
 class IngresoView(LoginView):
     template_name = "cuentas/login.html"
+    authentication_form = IngresoRutForm
     redirect_authenticated_user = True
 
     def get_form(self, form_class=None):

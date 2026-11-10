@@ -19,15 +19,16 @@ AEROLINEAS = [
 
 # código, aerolínea (IATA), origen, destino, días desde hoy, tarifa, cupos, estado, descripción
 VUELOS = [
-    ("LA800", "LA", "Santiago", "Buenos Aires", 3, 125000, 40, "PRG", "Vuelo directo a Buenos Aires, 1 equipaje de mano incluido."),
-    ("LA532", "LA", "Santiago", "Lima", 4, 98000, 25, "PRG", "Conexión rápida a la capital peruana."),
-    ("H2305", "H2", "Santiago", "Punta Arenas", 5, 89000, 30, "PRG", "Puerta de entrada a la Patagonia austral."),
-    ("H2121", "H2", "Santiago", "Calama", 2, 54000, 12, "EMB", "Ideal para visitar San Pedro de Atacama."),
-    ("JA402", "JA", "Santiago", "Puerto Montt", 6, 47000, 50, "PRG", "Lagos y volcanes del sur de Chile."),
+    # El orden importa: la foto de cada vuelo es imagen/viajes-N.png (N = posición en esta lista).
+    ("LA800", "LA", "Santiago", "Guadalajara", 3, 125000, 40, "PRG", "Vuelo a Guadalajara, cuna del mariachi y el tequila."),
+    ("LA532", "LA", "Lima", "Santiago", 4, 98000, 25, "PRG", "Llegada a Santiago con la cordillera de fondo."),
+    ("H2305", "H2", "Santiago", "Medellín", 5, 89000, 30, "PRG", "Puerta de entrada a Guatapé y sus embalses."),
+    ("H2121", "H2", "Santiago", "Las Vegas", 2, 54000, 12, "EMB", "Entretenimiento y luces en el desierto de Nevada."),
+    ("JA402", "JA", "Santiago", "Nueva York", 6, 47000, 50, "PRG", "La Gran Manzana y la Estatua de la Libertad."),
     ("JA250", "JA", "Santiago", "Isla de Pascua", 10, 310000, 8, "RET", "Vuelo con demora por condiciones climáticas."),
-    ("AR1161", "AR", "Santiago", "Mendoza", 7, 72000, 20, "PRG", "Cruce de la cordillera, ruta del vino."),
-    ("LA601", "LA", "Santiago", "Cusco", 8, 165000, 5, "PRG", "Acceso a Machu Picchu."),
-    ("H2777", "H2", "Santiago", "Arica", 9, 78000, 0, "CAN", "Vuelo cancelado por mantenimiento."),
+    ("AR1161", "AR", "Santiago", "Cochabamba", 7, 72000, 20, "PRG", "Ciudad de Bolivia, con su Cristo de la Concordia."),
+    ("LA601", "LA", "Santiago", "Madrid", 8, 165000, 5, "PRG", "Capital de España y su emblemático Palacio de Cibeles."),
+    ("H2777", "H2", "Santiago", "París", 9, 78000, 0, "CAN", "Vuelo cancelado por mantenimiento."),
 ]
 
 
@@ -78,10 +79,13 @@ class Command(BaseCommand):
         )
         if nuevo:
             usuario.set_password("Usuario12345!")
-            usuario.save()
-        PerfilUsuario.objects.get_or_create(
+        usuario.first_name = "Joaquín"
+        usuario.last_name = "Rodríguez"
+        usuario.save()
+        # update_or_create: si el perfil ya existe cambia el RUT; si no existe, lo crea.
+        PerfilUsuario.objects.update_or_create(
             user=usuario,
-            defaults={"rut": "22222222-2", "telefono": "+56922222222", "rol": PerfilUsuario.Rol.PASAJERO},
+            defaults={"rut": "21675169-8", "telefono": "+56922222222", "rol": PerfilUsuario.Rol.PASAJERO},
         )
 
         self.stdout.write(self.style.SUCCESS(
