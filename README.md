@@ -118,3 +118,39 @@ Luego: `curl -H "Authorization: Bearer <access>" http://127.0.0.1:8000/api/vuelo
 ## Base de datos en alwaysdata
 
 Ver los pasos en `.env.example`. Define `DB_ENGINE=mysql` y las variables `DB_*` en tu `.env` local (nunca subas el `.env` a GitHub), luego ejecuta `python manage.py migrate` y `python manage.py poblar_datos`.
+
+
+# Bitácora de trabajo
+
+**Unidad 4: API REST con Django REST Framework y JWT**
+
+| Dato | Detalle |
+|---|---|
+| Alumno | Joaquín Alejandro Rodríguez Navarrete |
+| Asignatura | Programación Back End |
+| Evaluación | Evaluación Sumativa N° 04 |
+| Proyecto | AeroConecta Chile (aeropuerto-web) |
+| Repositorio | github.com/Joaquin2590/aeropuerto-web (Pull Request #1) |
+| Período | 1 y 2 de diciembre de 2026 |
+
+## fecha 01-12-2026
+
+| N° | Actividad | Resultado / observación |
+|---|---|---|
+| 1 | Revisión del proyecto existente y de la rúbrica de la evaluación. | Se identificó lo que faltaba: DRF, JWT, API CRUD, grupos y Front End. |
+| 2 | Creación de la cuenta en alwaysdata y de la base MySQL. | Base aeroconecta64_2026 creada, con usuario aeroconecta64. |
+| 3 | Configuración del archivo .env y de settings.py para leer la base de datos. | Pendiente de validar la conexión. |
+| 4 | Instalación de dependencias (requirements.txt). | Se agregaron djangorestframework, djangorestframework-simplejwt y PyMySQL. |
+| 5 | Resolución de errores de arranque: falta SECRET_KEY y mysqlclient 2.2.1 o superior. | Se creó .env y se ajustó pymysql.version_info. |
+| 6 | Creación de la app api: serializers, views, urls y tests. | Código escrito y revisado. |
+| 7 | Configuración de grupos de permisos en poblar_datos y bienvenida del admin. | Grupos Pasajeros y Operadores; admin con bienvenida personalizada. |
+
+## fecha 02-12-2026
+
+| N° | Actividad | Resultado / observación |
+|---|---|---|
+| 1 | Diagnóstico del error Access denied al conectar con alwaysdata. | Se cambió la contraseña del usuario aeroconecta64 y se actualizó .env. |
+| 2 | Ejecución de migrate, poblar_datos y revisión del superusuario. | Tablas creadas; datos cargados; superusuario admin disponible. |
+| 3 | Resolución de incompatibilidad entre DRF y Django 6.1 (cc_delim_re). | Se actualizó djangorestframework; check sin problemas. |
+| 4 | Ejecución de los tests de la API con base SQLite local. | 4 tests, OK. |
+| 5 | Prueba del Front End en /api/demo/. | Usuario sin permiso: 403. Admin: POST 201 y DELETE 204. |
