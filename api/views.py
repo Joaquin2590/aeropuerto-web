@@ -3,7 +3,7 @@ from rest_framework.permissions import DjangoModelPermissions, IsAuthenticated
 
 from catalogo.models import Aerolinea, Vuelo
 
-from .serializers import AerolineaSerializer, VueloSerializer
+from .serializer import AerolineaSerializer, VueloSerializer
 
 # IsAuthenticated: exige token JWT válido (401 si falta).
 # DjangoModelPermissions: GET solo requiere login; POST/PUT/PATCH/DELETE exigen
