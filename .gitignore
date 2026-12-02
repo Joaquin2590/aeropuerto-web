@@ -1,0 +1,28 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Secretos
+.env
+
+# Base de datos local y archivos subidos
+db.sqlite3
+media/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+
+# MySQL
+ 
+DB_ENGINE=mysql
+DB_NAME=aeroconecta64_2026
+DB_USER=aeroconecta64
+DB_PASSWORD=AeroChile2026xyz
+DB_HOST=mysql-aeroconecta64.alwaysdata.net
+DB_PORT=3306
