@@ -1,0 +1,10 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+<div class="module" style="padding:16px;margin-bottom:16px;background:#e8f1fb;border-left:5px solid #1f5fa8;">
+  <h2 style="margin-top:0;">¡Bienvenido/a al {{ site_header|default:"panel de AeroConecta Chile" }}!</h2>
+  <p>Desde aquí puedes administrar aerolíneas, vuelos, usuarios y grupos de permisos.
+     Los cambios se reflejan de inmediato en el catálogo público y en la API.</p>
+</div>
+{{ block.super }}
+{% endblock %}

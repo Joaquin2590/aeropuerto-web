@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Gestión de vuelos{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
   <h1 class="h3 mb-0">Gestión de vuelos</h1>
-  <a href="{% url 'catalogo:crear' %}" class="btn btn-primary">+ Nuevo vuelo</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'catalogo:aerolineas' %}" class="btn btn-outline-primary">Aerolíneas</a>
+    <a href="{% url 'catalogo:crear' %}" class="btn btn-primary">+ Nuevo vuelo</a>
+  </div>
 </div>
 <div class="table-responsive">
   <table class="table table-hover align-middle bg-white">

@@ -3,6 +3,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -30,6 +31,15 @@ VUELOS = [
     ("LA601", "LA", "Santiago", "Madrid", 8, 165000, 5, "PRG", "Capital de España y su emblemático Palacio de Cibeles."),
     ("H2777", "H2", "Santiago", "París", 9, 78000, 0, "CAN", "Vuelo cancelado por mantenimiento."),
 ]
+
+# Grupos con permisos: "Pasajeros" solo puede leer; "Operadores" hace CRUD completo.
+GRUPOS = {
+    "Pasajeros": ["view_vuelo", "view_aerolinea"],
+    "Operadores": [
+        "view_vuelo", "add_vuelo", "change_vuelo", "delete_vuelo",
+        "view_aerolinea", "add_aerolinea", "change_aerolinea", "delete_aerolinea",
+    ],
+}
 
 
 class Command(BaseCommand):
@@ -61,6 +71,14 @@ class Command(BaseCommand):
                 origen_img = imagenes[i % len(imagenes)]
                 vuelo.imagen.save(f"{codigo}.jpg", ContentFile(origen_img.read_bytes()), save=True)
 
+        grupos = {}
+        for nombre, codenames in GRUPOS.items():
+            grupo, _ = Group.objects.get_or_create(name=nombre)
+            grupo.permissions.set(
+                Permission.objects.filter(content_type__app_label="catalogo", codename__in=codenames)
+            )
+            grupos[nombre] = grupo
+
         User = get_user_model()
         admin, nuevo = User.objects.get_or_create(
             username="admin",
@@ -82,6 +100,7 @@ class Command(BaseCommand):
         usuario.first_name = "Joaquín"
         usuario.last_name = "Rodríguez"
         usuario.save()
+        usuario.groups.add(grupos["Pasajeros"])  # sin privilegios
         # update_or_create: si el perfil ya existe cambia el RUT; si no existe, lo crea.
         PerfilUsuario.objects.update_or_create(
             user=usuario,

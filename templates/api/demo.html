@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo API de vuelos | AeroConecta</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+  <h1 class="h3 mb-3">Demo Front End → API REST de vuelos (JWT)</h1>
+  <div id="mensaje" class="alert d-none" role="alert"></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="h5">1. Iniciar sesión (obtiene token JWT)</h2>
+    <form id="form-login" class="row g-2">
+      <div class="col-md-4"><input id="usuario" class="form-control" placeholder="Usuario" required></div>
+      <div class="col-md-4"><input id="clave" type="password" class="form-control" placeholder="Contraseña" required></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Entrar</button></div>
+      <div class="col-md-2"><span id="estado-token" class="small text-muted">Sin token</span></div>
+    </form>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2 class="h5">2. Crear vuelo (POST)</h2>
+    <form id="form-crear" class="row g-2">
+      <div class="col-md-3"><input name="codigo_vuelo" class="form-control" placeholder="Código (ej. TEST1)" required></div>
+      <div class="col-md-3"><select name="aerolinea" id="select-aerolinea" class="form-select" required></select></div>
+      <div class="col-md-3"><input name="origen" class="form-control" placeholder="Origen" required></div>
+      <div class="col-md-3"><input name="destino" class="form-control" placeholder="Destino" required></div>
+      <div class="col-md-4"><input name="fecha_salida" type="datetime-local" class="form-control" required></div>
+      <div class="col-md-2"><input name="tarifa" type="number" min="1" class="form-control" placeholder="Tarifa" required></div>
+      <div class="col-md-2"><input name="cupos_disponibles" type="number" min="0" class="form-control" placeholder="Cupos" required></div>
+      <div class="col-md-2"><button class="btn btn-success w-100">Crear</button></div>
+    </form>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">3. Listado de vuelos (GET) y eliminación (DELETE)</h2>
+      <button id="btn-listar" class="btn btn-outline-primary btn-sm">Actualizar</button>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Código</th><th>Ruta</th><th>Aerolínea</th><th>Tarifa</th><th>Cupos</th><th></th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </div></div>
+</div>
+
+<script>
+const API = "/api";
+let token = null;
+const $ = (id) => document.getElementById(id);
+
+function mostrar(texto, tipo = "success") {
+  const m = $("mensaje");
+  m.className = `alert alert-${tipo}`;
+  m.textContent = texto;
+}
+
+async function llamar(metodo, ruta, cuerpo) {
+  const opciones = { method: metodo, headers: {} };
+  if (token) opciones.headers["Authorization"] = `Bearer ${token}`;
+  if (cuerpo) {
+    opciones.headers["Content-Type"] = "application/json";
+    opciones.body = JSON.stringify(cuerpo);
+  }
+  const r = await fetch(API + ruta, opciones);
+  const datos = r.status === 204 ? null : await r.json().catch(() => null);
+  return { ok: r.ok, status: r.status, datos };
+}
+
+async function cargarAerolineas() {
+  const r = await llamar("GET", "/aerolineas/");
+  if (!r.ok) return;
+  const select = $("select-aerolinea");
+  select.innerHTML = "";
+  r.datos.forEach((a) => {
+    const op = document.createElement("option");
+    op.value = a.id;
+    op.textContent = a.nombre;
+    select.appendChild(op);
+  });
+}
+
+async function listar() {
+  const r = await llamar("GET", "/vuelos/");
+  const tbody = $("tabla");
+  tbody.innerHTML = "";
+  if (!r.ok) {
+    mostrar(`Error ${r.status}: inicia sesión con un usuario autorizado.`, "danger");
+    return;
+  }
+  r.datos.forEach((v) => {
+    const tr = document.createElement("tr");
+    const celdas = [
+      v.codigo_vuelo,
+      `${v.origen} → ${v.destino}`,
+      v.aerolinea_nombre,
+      `$${Number(v.tarifa).toLocaleString("es-CL")}`,
+      v.cupos_disponibles,
+    ];
+    celdas.forEach((texto) => {
+      const td = document.createElement("td");
+      td.textContent = texto;
+      tr.appendChild(td);
+    });
+    const td = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.className = "btn btn-danger btn-sm";
+    btn.textContent = "Eliminar";
+    btn.addEventListener("click", () => eliminar(v.id, v.codigo_vuelo));
+    td.appendChild(btn);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+}
+
+async function eliminar(id, codigo) {
+  if (!confirm(`¿Eliminar el vuelo ${codigo}?`)) return;
+  const r = await llamar("DELETE", `/vuelos/${id}/`);
+  if (r.status === 204) mostrar(`Vuelo ${codigo} eliminado (DELETE 204).`);
+  else mostrar(`Operación no permitida (${r.status}). Tu grupo no tiene permiso de eliminar.`, "warning");
+  listar();
+}
+
+$("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await llamar("POST", "/auth/token/", {
+    username: $("usuario").value,
+    password: $("clave").value,
+  });
+  if (!r.ok) {
+    mostrar(`Credenciales inválidas (${r.status}).`, "danger");
+    return;
+  }
+  token = r.datos.access;
+  $("estado-token").textContent = "Token JWT activo";
+  mostrar("Sesión iniciada. Token JWT obtenido.");
+  await cargarAerolineas();
+  await listar();
+});
+
+$("form-crear").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const datos = Object.fromEntries(new FormData(e.target).entries());
+  const cuerpo = {
+    codigo_vuelo: datos.codigo_vuelo.trim(),
+    aerolinea: Number(datos.aerolinea),
+    origen: datos.origen,
+    destino: datos.destino,
+    fecha_salida: datos.fecha_salida.slice(0, 16) + ":00",  // se interpreta en America/Santiago
+    tarifa: Number(datos.tarifa),
+    cupos_disponibles: Number(datos.cupos_disponibles),
+  };
+  const r = await llamar("POST", "/vuelos/", cuerpo);
+  if (r.ok) {
+    mostrar(`Vuelo ${r.datos.codigo_vuelo} creado (POST 201).`);
+    e.target.reset();
+    await cargarAerolineas();
+  } else {
+    mostrar(`Error ${r.status}: ${JSON.stringify(r.datos)}`, "danger");
+  }
+  listar();
+});
+
+$("btn-listar").addEventListener("click", listar);
+</script>
+</body>
+</html>

@@ -88,3 +88,33 @@ python manage.py test
 - **Prompt:** "¿Cómo protejo las rutas de gestión para que solo entre el personal y cómo guardo una carpeta de reserva en `request.session` sin confiar en lo que envía el cliente?"
 - **Respuesta técnica:** `@login_required` + `@user_passes_test(is_staff)`, formularios POST con `{% csrf_token %}`, y revalidar cupos/estado contra la BD en cada operación.
 - **Adaptación aplicada:** decorador `staff_required` que redirige a una página 403 propia; la sesión guarda solo `{código: pasajeros}` y los precios se recalculan siempre desde la BD.
+
+## API REST (Django REST Framework + JWT)
+
+| Método | Ruta | Permiso requerido |
+| --- | --- | --- |
+| POST | `/api/auth/token/` | Público (usuario y contraseña → `access` y `refresh`) |
+| POST | `/api/auth/token/refresh/` | Público (refresh → nuevo `access`) |
+| GET | `/api/vuelos/` · `/api/vuelos/<id>/` | Token válido |
+| POST | `/api/vuelos/` | `catalogo.add_vuelo` |
+| PUT/PATCH | `/api/vuelos/<id>/` | `catalogo.change_vuelo` |
+| DELETE | `/api/vuelos/<id>/` | `catalogo.delete_vuelo` |
+| GET/POST/PUT/PATCH/DELETE | `/api/aerolineas/` | Igual que vuelos, con permisos de `aerolinea` |
+
+Sin token la API responde **401**. Un usuario sin permiso (grupo *Pasajeros*) recibe **403** al intentar crear o eliminar.
+
+Front End de demostración: <http://127.0.0.1:8000/api/demo/>
+
+Ejemplo de token con curl:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth/token/ \
+  -H "Content-Type: application/json" \
+  -d '{"username":"usuario","password":"Usuario12345!"}'
+```
+
+Luego: `curl -H "Authorization: Bearer <access>" http://127.0.0.1:8000/api/vuelos/`
+
+## Base de datos en alwaysdata
+
+Ver los pasos en `.env.example`. Define `DB_ENGINE=mysql` y las variables `DB_*` en tu `.env` local (nunca subas el `.env` a GitHub), luego ejecuta `python manage.py migrate` y `python manage.py poblar_datos`.

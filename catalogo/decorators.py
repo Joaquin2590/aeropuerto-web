@@ -1,12 +1,10 @@
 from django.contrib.auth.decorators import login_required, user_passes_test
 
-
-def es_personal(user):
-    return user.is_active and user.is_staff
+from cuentas.permisos import es_personal
 
 
 def staff_required(view):
-    """Exige sesión iniciada (login_required) y rol de personal (is_staff)."""
+    """Exige sesión iniciada y rol de personal (staff o Operador)."""
     return login_required(
         user_passes_test(es_personal, login_url="cuentas:acceso_denegado")(view)
     )

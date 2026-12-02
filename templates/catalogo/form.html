@@ -9,7 +9,7 @@
     <div class="row g-3">
       {% for field in form %}
         <div class="{% if field.name == 'descripcion' or field.name == 'imagen' %}col-12{% else %}col-md-6{% endif %}">
-          {% if field.name == 'activo' %}
+          {% if field.field.widget.input_type == 'checkbox' %}
             <div class="form-check mt-4">
               {{ field }}
               <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -24,7 +24,7 @@
     </div>
     <div class="mt-4 d-flex gap-2">
       <button type="submit" class="btn btn-primary">Guardar</button>
-      <a href="{% url 'catalogo:gestion' %}" class="btn btn-outline-secondary">Cancelar</a>
+      <a href="{{ volver }}" class="btn btn-outline-secondary">Cancelar</a>
     </div>
   </form>
 </div>

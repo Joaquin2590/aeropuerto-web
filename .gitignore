@@ -17,3 +17,12 @@ media/
 .vscode/
 .idea/
 .DS_Store
+
+# MySQL
+ 
+DB_ENGINE=mysql
+DB_NAME=aeroconecta64_2026
+DB_USER=aeroconecta64
+DB_PASSWORD=AeroChile2026xyz
+DB_HOST=mysql-aeroconecta64.alwaysdata.net
+DB_PORT=3306

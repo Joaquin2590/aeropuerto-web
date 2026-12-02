@@ -1,6 +1,8 @@
+import re
+
 from django import forms
 
-from .models import Vuelo
+from .models import Aerolinea, Vuelo
 
 
 class VueloForm(forms.ModelForm):
@@ -52,3 +54,38 @@ class VueloForm(forms.ModelForm):
         if cupos is None or cupos < 0:
             raise forms.ValidationError("Los cupos no pueden ser negativos.")
         return cupos
+
+
+class AerolineaForm(forms.ModelForm):
+    class Meta:
+        model = Aerolinea
+        fields = ["nombre", "codigo_iata", "pais_origen", "sitio_web", "activa"]
+        widgets = {
+            "nombre": forms.TextInput(attrs={"class": "form-control"}),
+            "codigo_iata": forms.TextInput(attrs={"class": "form-control", "placeholder": "LA", "maxlength": 3}),
+            "pais_origen": forms.TextInput(attrs={"class": "form-control"}),
+            "sitio_web": forms.URLInput(attrs={"class": "form-control", "placeholder": "https://"}),
+            "activa": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())  # colapsa espacios
+        if len(nombre) < 3:
+            raise forms.ValidationError("El nombre debe tener al menos 3 caracteres.")
+        existe = Aerolinea.objects.filter(nombre__iexact=nombre)
+        if self.instance.pk:
+            existe = existe.exclude(pk=self.instance.pk)
+        if existe.exists():
+            raise forms.ValidationError("Ya existe una aerolínea con ese nombre.")
+        return nombre
+
+    def clean_codigo_iata(self):
+        codigo = self.cleaned_data["codigo_iata"].strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{2,3}", codigo):
+            raise forms.ValidationError("El código IATA debe tener 2 o 3 letras o números.")
+        existe = Aerolinea.objects.filter(codigo_iata=codigo)
+        if self.instance.pk:
+            existe = existe.exclude(pk=self.instance.pk)
+        if existe.exists():
+            raise forms.ValidationError("Ya existe una aerolínea con ese código IATA.")
+        return codigo

@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .decorators import staff_required
-from .forms import VueloForm
+from .forms import AerolineaForm, VueloForm
 from .models import Aerolinea, Vuelo
 
 ORDENES = {
@@ -18,7 +19,9 @@ ORDENES = {
 
 def lista(request):
     """R: catálogo público con búsqueda Q, filtros, orden y paginación."""
-    vuelos = Vuelo.objects.select_related("aerolinea").filter(activo=True)
+    vuelos = Vuelo.objects.select_related("aerolinea").filter(
+        activo=True, aerolinea__activa=True
+    )
 
     q = request.GET.get("q", "").strip()
     if q:
@@ -66,7 +69,7 @@ def detalle(request, codigo_vuelo):
     return render(request, "catalogo/detalle.html", {"vuelo": vuelo})
 
 
-# ---------------- Backoffice (solo personal) ----------------
+# ---------------- Backoffice (solo personal: staff u Operador) ----------------
 
 @staff_required
 def gestion(request):
@@ -84,7 +87,11 @@ def crear(request):
             return redirect("catalogo:gestion")
     else:
         form = VueloForm()
-    return render(request, "catalogo/form.html", {"form": form, "titulo": "Nuevo vuelo"})
+    return render(request, "catalogo/form.html", {
+        "form": form,
+        "titulo": "Nuevo vuelo",
+        "volver": reverse("catalogo:gestion"),
+    })
 
 
 @staff_required
@@ -99,7 +106,9 @@ def editar(request, codigo_vuelo):
     else:
         form = VueloForm(instance=vuelo)
     return render(request, "catalogo/form.html", {
-        "form": form, "titulo": f"Editar vuelo {vuelo.codigo_vuelo}",
+        "form": form,
+        "titulo": f"Editar vuelo {vuelo.codigo_vuelo}",
+        "volver": reverse("catalogo:gestion"),
     })
 
 
@@ -123,3 +132,71 @@ def reactivar(request, codigo_vuelo):
     vuelo.save(update_fields=["activo"])
     messages.success(request, f"Vuelo {vuelo.codigo_vuelo} reactivado.")
     return redirect("catalogo:gestion")
+
+
+# ---------------- Aerolíneas (entidad de contexto) desde el sitio ----------------
+
+@staff_required
+def aerolineas(request):
+    lista_aerolineas = Aerolinea.objects.annotate(
+        vuelos_vigentes=Count("vuelos", filter=Q(vuelos__activo=True))
+    ).order_by("nombre")
+    return render(request, "catalogo/aerolineas.html", {"aerolineas": lista_aerolineas})
+
+
+@staff_required
+def crear_aerolinea(request):
+    if request.method == "POST":
+        form = AerolineaForm(request.POST)
+        if form.is_valid():
+            aerolinea = form.save()
+            messages.success(request, f"Aerolínea {aerolinea.nombre} creada.")
+            return redirect("catalogo:aerolineas")
+    else:
+        form = AerolineaForm()
+    return render(request, "catalogo/form.html", {
+        "form": form,
+        "titulo": "Nueva aerolínea",
+        "volver": reverse("catalogo:aerolineas"),
+    })
+
+
+@staff_required
+def editar_aerolinea(request, pk):
+    aerolinea = get_object_or_404(Aerolinea, pk=pk)
+    if request.method == "POST":
+        form = AerolineaForm(request.POST, instance=aerolinea)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Aerolínea {aerolinea.nombre} actualizada.")
+            return redirect("catalogo:aerolineas")
+    else:
+        form = AerolineaForm(instance=aerolinea)
+    return render(request, "catalogo/form.html", {
+        "form": form,
+        "titulo": f"Editar aerolínea {aerolinea.nombre}",
+        "volver": reverse("catalogo:aerolineas"),
+    })
+
+
+@staff_required
+@require_POST
+def alternar_aerolinea(request, pk):
+    """Baja lógica (activa=False / True). No se borra: los vuelos la referencian con PROTECT."""
+    aerolinea = get_object_or_404(Aerolinea, pk=pk)
+    if aerolinea.activa:
+        vigentes = aerolinea.vuelos.filter(activo=True).count()
+        if vigentes:
+            messages.error(
+                request,
+                f"No se puede desactivar {aerolinea.nombre}: tiene {vigentes} vuelo(s) "
+                "vigente(s). Da de baja esos vuelos primero.",
+            )
+            return redirect("catalogo:aerolineas")
+        aerolinea.activa = False
+        messages.warning(request, f"{aerolinea.nombre} desactivada.")
+    else:
+        aerolinea.activa = True
+        messages.success(request, f"{aerolinea.nombre} reactivada.")
+    aerolinea.save(update_fields=["activa"])
+    return redirect("catalogo:aerolineas")
